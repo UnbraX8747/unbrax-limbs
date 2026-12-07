@@ -1,0 +1,6 @@
+{
+  "limb_remove": {
+    "category": "player",
+    "sounds": ["limb_remove"]
+  }
+}

@@ -1,0 +1,43 @@
+package com.unbrax.limbs.client;
+
+import com.unbrax.limbs.CommonProxy;
+import com.unbrax.limbs.LimbState;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.RenderPlayer;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.common.MinecraftForge;
+
+public class ClientProxy extends CommonProxy {
+
+    @Override
+    public void init() {
+        MinecraftForge.EVENT_BUS.register(new ClientEvents());
+        // Vanilla oyuncu render'larına (steve + alex) yabancı uzuv katmanını ekle.
+        // Blockbuster modelleri için katman ilk render'da ClientEvents içinde eklenir.
+        for (RenderPlayer rp : Minecraft.getMinecraft().getRenderManager().getSkinMap().values()) {
+            rp.addLayer(new LayerLimbs(rp));
+        }
+    }
+
+    @Override
+    public void handleSync(final int entityId, final NBTTagCompound tag) {
+        final Minecraft mc = Minecraft.getMinecraft();
+        mc.addScheduledTask(new Runnable() {
+            @Override
+            public void run() {
+                if (mc.world == null) {
+                    return;
+                }
+                Entity e = mc.world.getEntityByID(entityId);
+                if (e instanceof EntityPlayer) {
+                    LimbState s = LimbState.get((EntityPlayer) e);
+                    if (s != null) {
+                        s.fromNBT(tag);
+                    }
+                }
+            }
+        });
+    }
+}

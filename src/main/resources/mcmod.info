@@ -1,0 +1,8 @@
+[{
+  "modid": "unbraxlimbs",
+  "name": "UnbraX Limbs",
+  "description": "Kesilebilen kol ve bacaklar. Blockbuster / Metamorph skin uyumlu.",
+  "version": "${version}",
+  "mcversion": "${mcversion}",
+  "authorList": ["UnbraX"]
+}]

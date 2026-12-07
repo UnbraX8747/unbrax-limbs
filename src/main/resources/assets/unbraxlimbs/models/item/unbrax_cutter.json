@@ -1,0 +1,10 @@
+{
+  "parent": "item/generated",
+  "textures": { "layer0": "unbraxlimbs:items/unbrax_cutter" },
+  "display": {
+    "firstperson_righthand": { "scale": [0.0001, 0.0001, 0.0001] },
+    "firstperson_lefthand":  { "scale": [0.0001, 0.0001, 0.0001] },
+    "thirdperson_righthand": { "scale": [0.0001, 0.0001, 0.0001] },
+    "thirdperson_lefthand":  { "scale": [0.0001, 0.0001, 0.0001] }
+  }
+}
