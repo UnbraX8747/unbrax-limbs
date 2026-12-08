@@ -2,6 +2,8 @@ package com.unbrax.limbs.client;
 
 import com.unbrax.limbs.CommonProxy;
 import com.unbrax.limbs.LimbState;
+import com.unbrax.limbs.ModRegistry;
+import com.unbrax.limbs.ItemLimb;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.entity.Entity;
@@ -14,6 +16,13 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void init() {
         MinecraftForge.EVENT_BUS.register(new ClientEvents());
+        // Uzuv eşyaları düz ikon değil, sahibinin skiniyle çizilen gerçek kol/bacak olur.
+        LimbItemRenderer itemRenderer = new LimbItemRenderer();
+        for (ItemLimb limb : ModRegistry.LIMBS) {
+            if (limb != null) {
+                limb.setTileEntityItemStackRenderer(itemRenderer);
+            }
+        }
         // Vanilla oyuncu render'larına (steve + alex) yabancı uzuv katmanını ekle.
         // Blockbuster modelleri için katman ilk render'da ClientEvents içinde eklenir.
         for (RenderPlayer rp : Minecraft.getMinecraft().getRenderManager().getSkinMap().values()) {
