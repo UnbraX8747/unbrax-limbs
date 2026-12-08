@@ -4,3 +4,7 @@ item.unbrax_right_arm.name=UnbraX Sağ Kol
 item.unbrax_left_leg.name=UnbraX Sol Bacak
 item.unbrax_right_leg.name=UnbraX Sağ Bacak
 itemGroup.unbrax=UnbraX
+limb.unbraxlimbs.left_arm=Sol Kol
+limb.unbraxlimbs.right_arm=Sağ Kol
+limb.unbraxlimbs.left_leg=Sol Bacak
+limb.unbraxlimbs.right_leg=Sağ Bacak

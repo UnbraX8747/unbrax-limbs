@@ -23,7 +23,7 @@ public class ModRegistry {
     public static final CreativeTabs TAB = new CreativeTabs("unbrax") {
         @Override
         @SideOnly(Side.CLIENT)
-        public ItemStack getTabIconItem() {
+        public ItemStack createIcon() {
             return new ItemStack(CUTTER == null ? net.minecraft.init.Items.STICK : CUTTER);
         }
 

@@ -15,6 +15,7 @@ import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.text.translation.I18n;
 import net.minecraft.world.World;
 
 import javax.annotation.Nullable;
@@ -29,7 +30,7 @@ public class ItemLimb extends Item {
     public ItemLimb(LimbSlot slot) {
         this.slot = slot;
         setMaxStackSize(1);
-        setUnlocalizedName("unbrax_" + slot.id);
+        setTranslationKey("unbrax_" + slot.id);
         setRegistryName(UnbraXLimbs.MODID, "unbrax_" + slot.id);
     }
 
@@ -92,6 +93,17 @@ public class ItemLimb extends Item {
     }
 
     // ------------------------------------------------------------------ görünüm
+
+    /** Ad uzvun sahibine göre: "Steve Sol Kol" (sahip bilinmiyorsa "UnbraX Sol Kol"). */
+    @Override
+    public String getItemStackDisplayName(ItemStack stack) {
+        LimbData d = readData(stack);
+        String who = d.label != null && !d.label.isEmpty() ? d.label : d.ownerName;
+        if (who == null || who.isEmpty()) {
+            return super.getItemStackDisplayName(stack);
+        }
+        return who + " " + I18n.translateToLocal("limb.unbraxlimbs." + slot.id);
+    }
 
     @Override
     public void addInformation(ItemStack stack, @Nullable World worldIn, List<String> tooltip, ITooltipFlag flagIn) {

@@ -220,7 +220,7 @@ public class ClientEvents {
         double reach = 4.5D;
         Vec3d eye = p.getPositionEyes(1.0F);
         Vec3d look = p.getLook(1.0F);
-        Vec3d end = eye.addVector(look.x * reach, look.y * reach, look.z * reach);
+        Vec3d end = eye.add(look.x * reach, look.y * reach, look.z * reach);
 
         double blockDist = Double.MAX_VALUE;
         RayTraceResult block = mc.world.rayTraceBlocks(eye, end, false, true, false);

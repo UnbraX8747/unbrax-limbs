@@ -9,7 +9,7 @@ import net.minecraft.item.Item;
 public class ItemCutter extends Item {
     public ItemCutter() {
         setMaxStackSize(1);
-        setUnlocalizedName("unbrax_cutter");
+        setTranslationKey("unbrax_cutter");
         setRegistryName(UnbraXLimbs.MODID, "unbrax_cutter");
     }
 }
