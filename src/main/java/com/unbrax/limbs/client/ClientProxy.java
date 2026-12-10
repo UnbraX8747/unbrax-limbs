@@ -9,9 +9,17 @@ import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.client.registry.RenderingRegistry;
 
 public class ClientProxy extends CommonProxy {
+
+    @Override
+    public void preInit() {
+        // Yere düşen uzuvlar sabit, yatık dursun (diğer eşyalar vanilla çizilir).
+        RenderingRegistry.registerEntityRenderingHandler(EntityItem.class, RenderLimbEntityItem::new);
+    }
 
     @Override
     public void init() {

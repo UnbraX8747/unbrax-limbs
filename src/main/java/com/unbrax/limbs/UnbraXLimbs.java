@@ -42,6 +42,7 @@ public class UnbraXLimbs {
         }, LimbState::new);
 
         Net.init();
+        proxy.preInit();
         MinecraftForge.EVENT_BUS.register(new CommonEvents());
     }
 

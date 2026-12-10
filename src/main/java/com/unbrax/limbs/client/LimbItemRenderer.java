@@ -22,6 +22,34 @@ public class LimbItemRenderer extends TileEntityItemStackRenderer {
         if (!(stack.getItem() instanceof ItemLimb)) {
             return;
         }
+        GlStateManager.pushMatrix();
+        GlStateManager.enableRescaleNormal();
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ZERO);
+        GlStateManager.translate(0.5F, 0.5F, 0.5F);
+        drawCentered(stack);
+        GlStateManager.disableRescaleNormal();
+        GlStateManager.popMatrix();
+    }
+
+    /** Uzvun yarı kalınlığı (blok birimi): yerde yatarken zemine oturtmak için. */
+    public static float halfThickness(ItemStack stack) {
+        if (!(stack.getItem() instanceof ItemLimb)) {
+            return 0.125F;
+        }
+        LimbSlot slot = ((ItemLimb) stack.getItem()).slot;
+        LimbData d = ItemLimb.readData(stack);
+        int w = slot.isArm() && SkinResolver.slim(d) ? 3 : 4;
+        return (w / 2.0F) * 0.0625F;
+    }
+
+    /**
+     * Uzvu, o anki matrisin orijininde ortalanmış olarak (dik, uzun ekseni Y) çizer.
+     * Skin: uzvun sahibinin skini.
+     */
+    public static void drawCentered(ItemStack stack) {
         LimbSlot slot = ((ItemLimb) stack.getItem()).slot;
         LimbData d = ItemLimb.readData(stack);
 
@@ -48,19 +76,12 @@ public class LimbItemRenderer extends TileEntityItemStackRenderer {
         }
 
         GlStateManager.pushMatrix();
-        GlStateManager.enableRescaleNormal();
-        GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
-                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
-                GlStateManager.DestFactor.ZERO);
-        GlStateManager.translate(0.5F, 0.5F, 0.5F);
         GlStateManager.scale(1.0F, -1.0F, -1.0F);
         GlStateManager.translate(-cx * 0.0625F, -cy * 0.0625F, 0.0F);
         part.render(0.0625F);
         if (wear != null) {
             wear.render(0.0625F);
         }
-        GlStateManager.disableRescaleNormal();
         GlStateManager.popMatrix();
     }
 

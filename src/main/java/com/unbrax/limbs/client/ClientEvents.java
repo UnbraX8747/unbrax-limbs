@@ -36,6 +36,10 @@ import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.InputUpdateEvent;
 import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.client.event.RenderSpecificHandEvent;
 import net.minecraftforge.fml.client.config.GuiUtils;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -379,11 +383,109 @@ public class ClientEvents {
 
     private void hideCustomParts(ModelBase model, LimbSlot slot) {
         String base = slot.id;
-        hide(MorphBridge.getLimb(model, base));
-        hide(MorphBridge.getLimb(model, base + "wear"));
-        hide(MorphBridge.getLimb(model, base + "_wear"));
-        hide(MorphBridge.getLimb(model, base + "_shoe"));
-        hide(MorphBridge.getLimb(model, base + "_sleeve"));
+        // Uzvun kendisi ve ikinci katmanı (kol: sleeve, bacak: pants/pant) için olası adlar
+        String side = slot.left ? "left" : "right";
+        String[] names = slot.isArm()
+                ? new String[]{base, base + "wear", base + "_wear", base + "_shoe", base + "_sleeve", base + "_overlay",
+                base + "_layer", base + "2", base + "_2", base + "_outer", side + "_sleeve", side + "sleeve",
+                side + "_arm_wear", side + "_arm_layer", side + "_arm_overlay"}
+                : new String[]{base, base + "wear", base + "_wear", base + "_shoe", base + "_sleeve", base + "_overlay",
+                base + "_layer", base + "2", base + "_2", base + "_outer", side + "_pants", side + "pants",
+                side + "_pant", side + "_trouser", side + "_leg_wear", side + "_leg_layer", side + "_leg_overlay"};
+        for (String n : names) {
+            hide(MorphBridge.getLimb(model, n));
+        }
+    }
+
+    // ================================================================== Bacaksız: yerde yat
+
+    private boolean lyingPushed = false;
+    private double lyingX;
+    private double lyingY;
+    private double lyingZ;
+    private float lyingAlpha;
+    private EntityPlayer lyingPlayer;
+    private boolean nameShifted = false;
+    private static final float LIE_LIFT = 0.22F;
+
+    /** İki bacağı da olmayan oyuncuyu havada değil, yerde yüzüstü yatık çizer. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onPlayerPre(RenderPlayerEvent.Pre e) {
+        lyingPushed = false;
+        EntityPlayer p = e.getEntityPlayer();
+        if (p == null || p.isPlayerSleeping() || p.isRiding() || p.isSpectator()) {
+            return;
+        }
+        LimbState st = LimbState.get(p);
+        if (st == null || st.legCount() > 0) {
+            return;
+        }
+        Entity view = Minecraft.getMinecraft().getRenderViewEntity();
+        if (view == null) {
+            return;
+        }
+        float pt = e.getPartialRenderTick();
+        double vx = view.lastTickPosX + (view.posX - view.lastTickPosX) * pt;
+        double vy = view.lastTickPosY + (view.posY - view.lastTickPosY) * pt;
+        double vz = view.lastTickPosZ + (view.posZ - view.lastTickPosZ) * pt;
+        lyingX = p.lastTickPosX + (p.posX - p.lastTickPosX) * pt - vx;
+        lyingY = p.lastTickPosY + (p.posY - p.lastTickPosY) * pt - vy;
+        lyingZ = p.lastTickPosZ + (p.posZ - p.lastTickPosZ) * pt - vz;
+        float diff = MathHelper.wrapDegrees(p.renderYawOffset - p.prevRenderYawOffset);
+        float yaw = p.prevRenderYawOffset + diff * pt;
+        lyingAlpha = 180.0F - yaw;
+        lyingPlayer = p;
+
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(lyingX, lyingY + LIE_LIFT, lyingZ);
+        GlStateManager.rotate(lyingAlpha, 0.0F, 1.0F, 0.0F);
+        GlStateManager.rotate(-90.0F, 1.0F, 0.0F, 0.0F);
+        GlStateManager.rotate(-lyingAlpha, 0.0F, 1.0F, 0.0F);
+        GlStateManager.translate(-lyingX, -lyingY, -lyingZ);
+        lyingPushed = true;
+    }
+
+    /** Başka bir mod (örn. Metamorph) çizimi iptal ederse Post gelmez; matrisi burada geri al. */
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public void onPlayerPreLate(RenderPlayerEvent.Pre e) {
+        if (lyingPushed && e.isCanceled()) {
+            GlStateManager.popMatrix();
+            lyingPushed = false;
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public void onPlayerPost(RenderPlayerEvent.Post e) {
+        if (lyingPushed) {
+            GlStateManager.popMatrix();
+            lyingPushed = false;
+        }
+    }
+
+    /** İsim etiketi yatmasın, oyuncunun üstünde dik kalsın. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    @SuppressWarnings("rawtypes")
+    public void onNameTagPre(RenderLivingEvent.Specials.Pre e) {
+        nameShifted = false;
+        if (!lyingPushed || e.getEntity() != lyingPlayer) {
+            return;
+        }
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(lyingX, lyingY, lyingZ);
+        GlStateManager.rotate(lyingAlpha, 0.0F, 1.0F, 0.0F);
+        GlStateManager.rotate(90.0F, 1.0F, 0.0F, 0.0F);
+        GlStateManager.rotate(-lyingAlpha, 0.0F, 1.0F, 0.0F);
+        GlStateManager.translate(-lyingX, -lyingY - LIE_LIFT, -lyingZ);
+        nameShifted = true;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    @SuppressWarnings("rawtypes")
+    public void onNameTagPost(RenderLivingEvent.Specials.Post e) {
+        if (nameShifted) {
+            GlStateManager.popMatrix();
+            nameShifted = false;
+        }
     }
 
     /** Kullanılmayan import uyarısı olmasın diye. */
