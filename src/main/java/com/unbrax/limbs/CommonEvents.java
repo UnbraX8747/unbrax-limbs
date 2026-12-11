@@ -5,7 +5,10 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.entity.item.ItemTossEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -101,6 +104,36 @@ public class CommonEvents {
                     attacker.getCooldownTracker().setCooldown(held.getItem(), 10);
                 }
             }
+        }
+    }
+
+    // ------------------------------------------------------------------ başkasına uzuv takma
+
+    /** Elinde uzuv varken eğilip (Shift) başka bir oyuncuya sağ tık: uzvu ona tak. */
+    @SubscribeEvent
+    public void onGiveLimb(PlayerInteractEvent.EntityInteract e) {
+        if (e.getWorld().isRemote || e.getHand() != EnumHand.MAIN_HAND) {
+            return;
+        }
+        if (!(e.getEntityPlayer() instanceof EntityPlayerMP) || !(e.getTarget() instanceof EntityPlayerMP)) {
+            return;
+        }
+        EntityPlayerMP giver = (EntityPlayerMP) e.getEntityPlayer();
+        EntityPlayerMP target = (EntityPlayerMP) e.getTarget();
+        ItemStack held = giver.getHeldItemMainhand();
+        if (!giver.isSneaking() || held.isEmpty() || !(held.getItem() instanceof ItemLimb)) {
+            return;
+        }
+        e.setCanceled(true);
+        if (armless(giver)) {
+            return;
+        }
+        if (LimbOps.attachToOther(giver, target, held)) {
+            held.shrink(1);
+            giver.swingArm(EnumHand.MAIN_HAND);
+            giver.sendStatusMessage(new TextComponentString(TextFormatting.GREEN + target.getName() + " oyuncusuna uzuv takıldı."), true);
+        } else {
+            giver.sendStatusMessage(new TextComponentString(TextFormatting.RED + "Bu uzuv takılamadı (o yuva dolu)."), true);
         }
     }
 

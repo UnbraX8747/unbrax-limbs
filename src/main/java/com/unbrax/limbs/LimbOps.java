@@ -140,6 +140,11 @@ public final class LimbOps {
         if (s == null || !s.hasAnyArm() || s.isPresent(slot)) {
             return false;
         }
+        applyAttach(p, s, slot, stack);
+        return true;
+    }
+
+    private static void applyAttach(EntityPlayerMP p, LimbState s, LimbSlot slot, ItemStack stack) {
         LimbData d = ItemLimb.readData(stack);
         if (!d.ownerUuid.isEmpty() && d.ownerUuid.equals(p.getUniqueID().toString())) {
             s.setNatural(slot); // kendi uzvu geri geldi
@@ -148,7 +153,60 @@ public final class LimbOps {
         }
         playAttachSound(p);
         sync(p);
+    }
+
+    /**
+     * Elindeki uzvu BAŞKA bir oyuncuya takar (eğilip sağ tık).
+     * Takan oyuncunun en az bir kolu olmalı; hedefin kolsuz olması sorun değil.
+     * Hedefte o yuva boş olmalı. Eşyayı tüketmek çağıranın işidir.
+     */
+    public static boolean attachToOther(EntityPlayerMP giver, EntityPlayerMP target, ItemStack stack) {
+        if (stack.isEmpty() || !(stack.getItem() instanceof ItemLimb)) {
+            return false;
+        }
+        LimbState gs = LimbState.get(giver);
+        LimbState ts = LimbState.get(target);
+        if (gs == null || ts == null || !gs.hasAnyArm()) {
+            return false;
+        }
+        LimbSlot slot = ((ItemLimb) stack.getItem()).slot;
+        if (ts.isPresent(slot)) {
+            return false;
+        }
+        applyAttach(target, ts, slot, stack);
         return true;
+    }
+
+    /**
+     * Komut: oyuncunun uzuvlarını kendi haline getirir (only = null ise dördü de).
+     * Takılı yabancı uzuvlar yere düşer. Döner: yenilenen uzuv sayısı.
+     */
+    public static int regrow(EntityPlayerMP p, LimbSlot only) {
+        LimbState s = LimbState.get(p);
+        if (s == null) {
+            return 0;
+        }
+        int n = 0;
+        for (LimbSlot slot : LimbSlot.values()) {
+            if (only != null && slot != only) {
+                continue;
+            }
+            int st = s.status(slot);
+            if (st == LimbState.NATURAL) {
+                continue;
+            }
+            if (st == LimbState.FOREIGN) {
+                ItemStack out = detachToStack(p, s, slot);
+                dropLimb(p.world, p.posX, p.posY + p.height * 0.5D, p.posZ, out);
+            }
+            s.setNatural(slot);
+            n++;
+        }
+        if (n > 0) {
+            playAttachSound(p);
+            sync(p);
+        }
+        return n;
     }
 
     /** Her tick: göğüslük/pantolon slotuna konan uzuvları vücuda tak. */

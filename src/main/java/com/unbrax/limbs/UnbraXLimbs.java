@@ -12,8 +12,9 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.SidedProxy;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 
-@Mod(modid = UnbraXLimbs.MODID, name = "UnbraX Limbs", version = "1.0.0",
+@Mod(modid = UnbraXLimbs.MODID, name = "UnbraX Limbs", version = "2.0.0",
         acceptedMinecraftVersions = "[1.12.2]",
         dependencies = "after:metamorph;after:blockbuster;after:mclib")
 public class UnbraXLimbs {
@@ -49,5 +50,10 @@ public class UnbraXLimbs {
     @Mod.EventHandler
     public void init(FMLInitializationEvent e) {
         proxy.init();
+    }
+
+    @Mod.EventHandler
+    public void serverStarting(FMLServerStartingEvent e) {
+        e.registerServerCommand(new CommandUzuv());
     }
 }

@@ -113,6 +113,7 @@ public class ItemLimb extends Item {
         }
         tooltip.add(TextFormatting.DARK_GRAY + (slot.isArm() ? "Göğüslük slotuna koy" : "Pantolon slotuna koy"));
         tooltip.add(TextFormatting.DARK_GRAY + "Yerdeyken: Shift + Sağ tık ile al");
+        tooltip.add(TextFormatting.DARK_GRAY + "Elde: Shift + başka oyuncuya sağ tık = ona tak");
     }
 
     @Override

@@ -37,6 +37,7 @@ import net.minecraftforge.client.event.InputUpdateEvent;
 import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.client.event.RenderSpecificHandEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.MathHelper;
@@ -394,6 +395,88 @@ public class ClientEvents {
                 side + "_pant", side + "_trouser", side + "_leg_wear", side + "_leg_layer", side + "_leg_overlay"};
         for (String n : names) {
             hide(MorphBridge.getLimb(model, n));
+        }
+    }
+
+    // ================================================================== Kolsuz: eldeki eşya görünmesin
+
+    private EntityPlayer heldHiddenFor;
+    private ItemStack savedMain = ItemStack.EMPTY;
+    private ItemStack savedOff = ItemStack.EMPTY;
+    private boolean mainHidden;
+    private boolean offHidden;
+
+    /** Ana el hangi koldaysa o kol yoksa true. */
+    private static boolean armGone(EntityPlayer p, EnumHand hand) {
+        LimbState st = LimbState.get(p);
+        if (st == null) {
+            return false;
+        }
+        boolean rightSide = (p.getPrimaryHand() == EnumHandSide.RIGHT) == (hand == EnumHand.MAIN_HAND);
+        return !st.isPresent(rightSide ? LimbSlot.RIGHT_ARM : LimbSlot.LEFT_ARM);
+    }
+
+    /** Kolu olmayan elde tutulan eşya (üçüncü şahıs) çizilmez. Çizim bitince geri konur. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public void onPlayerPreHideHeld(RenderPlayerEvent.Pre e) {
+        restoreHeld();
+        EntityPlayer p = e.getEntityPlayer();
+        if (p == null) {
+            return;
+        }
+        boolean hideMain = armGone(p, EnumHand.MAIN_HAND) && !p.inventory.mainInventory.get(p.inventory.currentItem).isEmpty();
+        boolean hideOff = armGone(p, EnumHand.OFF_HAND) && !p.inventory.offHandInventory.get(0).isEmpty();
+        if (!hideMain && !hideOff) {
+            return;
+        }
+        heldHiddenFor = p;
+        if (hideMain) {
+            savedMain = p.inventory.mainInventory.get(p.inventory.currentItem);
+            p.inventory.mainInventory.set(p.inventory.currentItem, ItemStack.EMPTY);
+            mainHidden = true;
+        }
+        if (hideOff) {
+            savedOff = p.inventory.offHandInventory.get(0);
+            p.inventory.offHandInventory.set(0, ItemStack.EMPTY);
+            offHidden = true;
+        }
+    }
+
+    private void restoreHeld() {
+        if (heldHiddenFor == null) {
+            return;
+        }
+        if (mainHidden) {
+            heldHiddenFor.inventory.mainInventory.set(heldHiddenFor.inventory.currentItem, savedMain);
+        }
+        if (offHidden) {
+            heldHiddenFor.inventory.offHandInventory.set(0, savedOff);
+        }
+        heldHiddenFor = null;
+        mainHidden = false;
+        offHidden = false;
+        savedMain = ItemStack.EMPTY;
+        savedOff = ItemStack.EMPTY;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public void onPlayerPreHeldLate(RenderPlayerEvent.Pre e) {
+        if (e.isCanceled()) {
+            restoreHeld();
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public void onPlayerPostHeld(RenderPlayerEvent.Post e) {
+        restoreHeld();
+    }
+
+    /** Birinci şahıs: kolu olmayan elin (eşya + kol) çizimi tamamen iptal. */
+    @SubscribeEvent
+    public void onRenderHand(RenderSpecificHandEvent e) {
+        EntityPlayer me = Minecraft.getMinecraft().player;
+        if (me != null && armGone(me, e.getHand())) {
+            e.setCanceled(true);
         }
     }
 
