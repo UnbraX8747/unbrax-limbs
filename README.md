@@ -5,7 +5,7 @@ Kesilebilen kol ve bacaklar. Metamorph / Blockbuster / McLib ile birlikte çalı
 ## Jar'ı GitHub'da derleme
 1. Bu klasörün **tüm içeriğini** (`.github` klasörü ve `gradlew` dahil) yeni bir GitHub deposuna yükle.
 2. Depoda **Actions** sekmesi -> "Build UnbraX Limbs" çalışır (push yapınca otomatik, ya da "Run workflow").
-3. Bitince çalışma sayfasının altındaki **Artifacts -> UnbraX-Limbs-jar** dosyasını indir, içinden `UnbraX-Limbs-2.0.0.jar` çıkar.
+3. Bitince çalışma sayfasının altındaki **Artifacts -> UnbraX-Limbs-jar** dosyasını indir, içinden `UnbraX-Limbs-2.5.0.jar` çıkar.
 4. Bu jar'ı Blockbuster, McLib ve Metamorph ile birlikte `mods` klasörüne at (sunucuda ve istemcide aynı).
 
 Derleme için Blockbuster/McLib/Metamorph jar'ları GEREKMEZ: bu mod onlarla yansıma (reflection) ile konuşur.

@@ -66,6 +66,8 @@ public class LayerLimbs implements LayerRenderer<EntityLivingBase> {
                 ModelRenderer src = source((ModelPlayer) main, slot);
                 copyTransform(src, part);
                 copyTransform(src, wear);
+                fixPivot(part, slot, slim);
+                fixPivot(wear, slot, slim);
             } else {
                 ModelRenderer limb = MorphBridge.getLimb(main, slot.id);
                 if (limb == null) {
@@ -73,6 +75,11 @@ public class LayerLimbs implements LayerRenderer<EntityLivingBase> {
                     continue;
                 }
                 limb.postRender(scale);
+                if (Math.abs(limb.rotationPointX) < 0.5F && Math.abs(limb.rotationPointY) < 0.5F
+                        && Math.abs(limb.rotationPointZ) < 0.5F) {
+                    // Uzvun pivotu ayarlanmamış: vücudun ortasına çökmesin, yerine git
+                    GlStateManager.translate(sideX(slot) * scale, baseY(slot, slim) * scale, 0.0F);
+                }
                 zeroTransform(part);
                 zeroTransform(wear);
             }
@@ -107,6 +114,28 @@ public class LayerLimbs implements LayerRenderer<EntityLivingBase> {
         to.rotateAngleX = from.rotateAngleX;
         to.rotateAngleY = from.rotateAngleY;
         to.rotateAngleZ = from.rotateAngleZ;
+    }
+
+    private static float sideX(LimbSlot slot) {
+        float x = slot.isArm() ? 5.0F : 1.9F;
+        return slot.left ? x : -x;
+    }
+
+    private static float baseY(LimbSlot slot, boolean slim) {
+        return slot.isArm() ? (slim ? 2.5F : 2.0F) : 12.0F;
+    }
+
+    /** Pivot gövdenin ortasında (x~0) kalmışsa omuz/kalça yanına oturtur. */
+    private static void fixPivot(ModelRenderer r, LimbSlot slot, boolean slim) {
+        if (r == null) {
+            return;
+        }
+        if (Math.abs(r.rotationPointX) < 0.5F) {
+            r.rotationPointX = sideX(slot);
+            if (Math.abs(r.rotationPointY) < 0.01F) {
+                r.rotationPointY = baseY(slot, slim);
+            }
+        }
     }
 
     private static void zeroTransform(ModelRenderer r) {
