@@ -62,6 +62,16 @@ public class ItemLimb extends Item {
         return create(slot, d);
     }
 
+    /** Toprak kol: toprak dokulu, sahibi olmayan hazır kol (creative sekmesinde). */
+    public static ItemStack createDirt(LimbSlot slot) {
+        LimbData d = new LimbData();
+        d.kind = LimbData.KIND_SKIN;
+        d.skin = new NBTTagString("unbraxlimbs:textures/limbs/dirt.png");
+        d.slim = 0;
+        d.label = "Toprak";
+        return create(slot, d);
+    }
+
     // ------------------------------------------------------------------ takma kuralları
 
     /** Zırh slotuna (göğüslük = kol, pantolon = bacak) konabilir mi? */
@@ -121,6 +131,9 @@ public class ItemLimb extends Item {
         if (tab == this.getCreativeTab() || tab == CreativeTabs.SEARCH) {
             items.add(createDefault(slot, false));
             items.add(createDefault(slot, true));
+            if (slot.isArm()) {
+                items.add(createDirt(slot));
+            }
         }
     }
 }

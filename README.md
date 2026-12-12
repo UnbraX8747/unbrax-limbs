@@ -32,3 +32,4 @@ Uzuv, koptuğu andaki görünüşü taşır: Blockbuster morph ise morphun skini
 - Elinde bir kol/bacak varken **eğilip (Shift)** başka bir oyuncuya **sağ tıkla**: o uzuv ona takılır (hedefte o yuva boş olmalı; takan oyuncunun en az bir kolu olmalı, hedefin kolsuz olması sorun değil).
 - `/limbs reset <oyuncu> [sol_kol|sag_kol|sol_bacak|sag_bacak]` (kısmi komut adı: `/uzuv`, yalnızca operatör; uzuv adı yazılmazsa dördü de yenilenir): oyuncunun uzuvlarını kendi haline döndürür; takılı yabancı uzuvlar yere düşer.
 - Kolu olmayan elde eşya görünmez (birinci ve üçüncü şahıs).
+- Creative sekmesinde **Toprak Sol Kol** ve **Toprak Sağ Kol** vardır (toprak dokulu kollar).

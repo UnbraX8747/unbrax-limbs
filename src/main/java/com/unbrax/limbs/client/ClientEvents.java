@@ -400,11 +400,8 @@ public class ClientEvents {
 
     // ================================================================== Kolsuz: eldeki eşya görünmesin
 
-    private EntityPlayer heldHiddenFor;
-    private ItemStack savedMain = ItemStack.EMPTY;
-    private ItemStack savedOff = ItemStack.EMPTY;
-    private boolean mainHidden;
-    private boolean offHidden;
+    /** Çizim süresince gizlenen elde-tutulan eşyalar: {oyuncu, 0=ana el/1=yan el, eşya} */
+    private final java.util.List<Object[]> hiddenHeld = new java.util.ArrayList<Object[]>();
 
     /** Ana el hangi koldaysa o kol yoksa true. */
     private static boolean armGone(EntityPlayer p, EnumHand hand) {
@@ -416,59 +413,65 @@ public class ClientEvents {
         return !st.isPresent(rightSide ? LimbSlot.RIGHT_ARM : LimbSlot.LEFT_ARM);
     }
 
-    /** Kolu olmayan elde tutulan eşya (üçüncü şahıs) çizilmez. Çizim bitince geri konur. */
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public void onPlayerPreHideHeld(RenderPlayerEvent.Pre e) {
-        restoreHeld();
-        EntityPlayer p = e.getEntityPlayer();
-        if (p == null) {
-            return;
-        }
-        boolean hideMain = armGone(p, EnumHand.MAIN_HAND) && !p.inventory.mainInventory.get(p.inventory.currentItem).isEmpty();
-        boolean hideOff = armGone(p, EnumHand.OFF_HAND) && !p.inventory.offHandInventory.get(0).isEmpty();
-        if (!hideMain && !hideOff) {
-            return;
-        }
-        heldHiddenFor = p;
-        if (hideMain) {
-            savedMain = p.inventory.mainInventory.get(p.inventory.currentItem);
-            p.inventory.mainInventory.set(p.inventory.currentItem, ItemStack.EMPTY);
-            mainHidden = true;
-        }
-        if (hideOff) {
-            savedOff = p.inventory.offHandInventory.get(0);
-            p.inventory.offHandInventory.set(0, ItemStack.EMPTY);
-            offHidden = true;
-        }
-    }
-
-    private void restoreHeld() {
-        if (heldHiddenFor == null) {
-            return;
-        }
-        if (mainHidden) {
-            heldHiddenFor.inventory.mainInventory.set(heldHiddenFor.inventory.currentItem, savedMain);
-        }
-        if (offHidden) {
-            heldHiddenFor.inventory.offHandInventory.set(0, savedOff);
-        }
-        heldHiddenFor = null;
-        mainHidden = false;
-        offHidden = false;
-        savedMain = ItemStack.EMPTY;
-        savedOff = ItemStack.EMPTY;
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
-    public void onPlayerPreHeldLate(RenderPlayerEvent.Pre e) {
-        if (e.isCanceled()) {
+    /**
+     * Kolu olmayan elde tutulan eşya çizilmez (vanilla, Blockbuster ve Metamorph dahil).
+     * Kare başında eşyalar geçici boşaltılır, dünya çizimi bitince (arayüz çizilmeden) geri konur.
+     */
+    @SubscribeEvent
+    public void onRenderTick(net.minecraftforge.fml.common.gameevent.TickEvent.RenderTickEvent e) {
+        if (e.phase == net.minecraftforge.fml.common.gameevent.TickEvent.Phase.START) {
+            hideHeldForFrame();
+        } else {
             restoreHeld();
         }
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
-    public void onPlayerPostHeld(RenderPlayerEvent.Post e) {
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onOverlayStart(net.minecraftforge.client.event.RenderGameOverlayEvent.Pre e) {
         restoreHeld();
+    }
+
+    private void hideHeldForFrame() {
+        restoreHeld();
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.world == null) {
+            return;
+        }
+        for (EntityPlayer p : mc.world.playerEntities) {
+            if (p == null) {
+                continue;
+            }
+            if (armGone(p, EnumHand.MAIN_HAND)) {
+                ItemStack st = p.inventory.mainInventory.get(p.inventory.currentItem);
+                if (!st.isEmpty()) {
+                    hiddenHeld.add(new Object[]{p, 0, st});
+                    p.inventory.mainInventory.set(p.inventory.currentItem, ItemStack.EMPTY);
+                }
+            }
+            if (armGone(p, EnumHand.OFF_HAND)) {
+                ItemStack st = p.inventory.offHandInventory.get(0);
+                if (!st.isEmpty()) {
+                    hiddenHeld.add(new Object[]{p, 1, st});
+                    p.inventory.offHandInventory.set(0, ItemStack.EMPTY);
+                }
+            }
+        }
+    }
+
+    private void restoreHeld() {
+        if (hiddenHeld.isEmpty()) {
+            return;
+        }
+        for (Object[] h : hiddenHeld) {
+            EntityPlayer p = (EntityPlayer) h[0];
+            ItemStack st = (ItemStack) h[2];
+            if ((Integer) h[1] == 0) {
+                p.inventory.mainInventory.set(p.inventory.currentItem, st);
+            } else {
+                p.inventory.offHandInventory.set(0, st);
+            }
+        }
+        hiddenHeld.clear();
     }
 
     /** Birinci şahıs: kolu olmayan elin (eşya + kol) çizimi tamamen iptal. */

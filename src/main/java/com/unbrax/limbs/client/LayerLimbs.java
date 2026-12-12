@@ -6,6 +6,7 @@ import com.unbrax.limbs.LimbState;
 import com.unbrax.limbs.MorphBridge;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
+import net.minecraft.client.model.ModelBox;
 import net.minecraft.client.model.ModelPlayer;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.GlStateManager;
@@ -79,6 +80,9 @@ public class LayerLimbs implements LayerRenderer<EntityLivingBase> {
                         && Math.abs(limb.rotationPointZ) < 0.5F) {
                     // Uzvun pivotu ayarlanmamış: vücudun ortasına çökmesin, yerine git
                     GlStateManager.translate(sideX(slot) * scale, baseY(slot, slim) * scale, 0.0F);
+                } else {
+                    // Morph modelinin kolu/bacağı farklı yerde duruyorsa takılan uzuv onunkiyle aynı yere otursun
+                    alignToLimb(limb, slot, slim, scale);
                 }
                 zeroTransform(part);
                 zeroTransform(wear);
@@ -114,6 +118,22 @@ public class LayerLimbs implements LayerRenderer<EntityLivingBase> {
         to.rotateAngleX = from.rotateAngleX;
         to.rotateAngleY = from.rotateAngleY;
         to.rotateAngleZ = from.rotateAngleZ;
+    }
+
+    /** Morph uzvunun kutusunun (ortası, üst kenarı) ile bizim kutuyu çakıştırır. */
+    private static void alignToLimb(ModelRenderer limb, LimbSlot slot, boolean slim, float scale) {
+        if (limb.cubeList == null || limb.cubeList.isEmpty()) {
+            return;
+        }
+        ModelBox b = limb.cubeList.get(0);
+        float lcx = (Math.min(b.posX1, b.posX2) + Math.max(b.posX1, b.posX2)) / 2.0F;
+        float lcz = (Math.min(b.posZ1, b.posZ2) + Math.max(b.posZ1, b.posZ2)) / 2.0F;
+        float ltop = Math.min(b.posY1, b.posY2);
+        int w = slot.isArm() && slim ? 3 : 4;
+        float ox = slot.isArm() ? (slot.left ? -1.0F : (slim ? -2.0F : -3.0F)) : -2.0F;
+        float oy = slot.isArm() ? -2.0F : 0.0F;
+        float ocx = ox + w / 2.0F;
+        GlStateManager.translate((lcx - ocx) * scale, (ltop - oy) * scale, lcz * scale);
     }
 
     private static float sideX(LimbSlot slot) {
